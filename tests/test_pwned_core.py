@@ -104,26 +104,35 @@ class ApiClientTests(unittest.TestCase):
 
     def test_invalid_prefix_never_connects(self):
         for prefix in ("ABC", "GH012", "AB12/", "A" * 40):
-            self.assertIsNone(api_client.query_breach_api(prefix))
+            with self.assertRaises(ValueError):
+                api_client.query_breach_api(prefix)
         self.connect.assert_not_called()
 
     def test_non_200_status_including_redirect(self):
         for status in (302, 404, 429, 503):
             self.response.status = status
-            self.assertIsNone(api_client.query_breach_api("ABC12"))
+            with self.assertRaises(api_client.APIResponseError):
+                api_client.query_breach_api("ABC12")
         self.response.read.assert_not_called()
 
     def test_bad_response_or_transport_error(self):
         for body in (b"", b"\xff", b"<html>", self.body * 2, b"A" * (256 * 1024 + 1)):
             self.response.read.return_value = body
-            self.assertIsNone(api_client.query_breach_api("ABC12"))
+            with self.assertRaises(api_client.APIResponseError):
+                api_client.query_breach_api("ABC12")
 
         self.response.read.return_value = self.body
         self.response.length = 10
-        self.assertIsNone(api_client.query_breach_api("ABC12"))
-        for error in (TimeoutError, OSError, http.client.IncompleteRead(b"")):
+        with self.assertRaises(api_client.APIResponseError):
+            api_client.query_breach_api("ABC12")
+        for error, expected in (
+            (TimeoutError, api_client.APITimeoutError),
+            (OSError, api_client.NetworkError),
+            (http.client.IncompleteRead(b""), api_client.NetworkError),
+        ):
             self.response.read.side_effect = error
-            self.assertIsNone(api_client.query_breach_api("ABC12"))
+            with self.assertRaises(expected):
+                api_client.query_breach_api("ABC12")
 
 
 class BreachCheckTests(unittest.TestCase):
@@ -143,14 +152,18 @@ class BreachCheckTests(unittest.TestCase):
         self.prefix, self.suffix = password.hash_and_split_password(self.buffer)
 
     def test_statuses_and_cleanup(self):
-        for status in ("BREACHED", "NOT_FOUND", "UNKNOWN"):
+        for status, expected in (
+            ("BREACHED", "BREACHED"),
+            ("NOT_FOUND", "NOT_FOUND"),
+            ("UNKNOWN", "CHECK_ERROR"),
+        ):
             with self.subTest(status=status):
                 self.storage.check_suffix_in_response.return_value = status
                 self.storage.save_api_response.side_effect = (
                     lambda response, path: path.write_text(response, encoding="ascii")
                 )
                 self.storage.delete_api_response.side_effect = Path.unlink
-                self.assertEqual(breach_check.check_password_once(self.buffer), status)
+                self.assertEqual(breach_check.check_password_once(self.buffer), expected)
                 self.query.assert_called_with(self.prefix)
                 response, path = self.storage.save_api_response.call_args.args
                 self.assertEqual(response, self.query.return_value)
@@ -160,8 +173,14 @@ class BreachCheckTests(unittest.TestCase):
                 self.assertEqual(self.buffer, b"abc")
 
     def test_api_failure_skips_storage(self):
-        self.query.return_value = None
-        self.assertEqual(breach_check.check_password_once(self.buffer), "UNKNOWN")
+        for error, expected in (
+            (api_client.NetworkError, "NETWORK_ERROR"),
+            (api_client.APITimeoutError, "API_TIMEOUT"),
+            (api_client.APIResponseError, "API_ERROR"),
+        ):
+            with self.subTest(error=error):
+                self.query.side_effect = error
+                self.assertEqual(breach_check.check_password_once(self.buffer), expected)
         self.storage.save_api_response.assert_not_called()
 
     def test_storage_errors_fail_closed_and_delete(self):
@@ -171,7 +190,7 @@ class BreachCheckTests(unittest.TestCase):
                 failing = getattr(self.storage, stage)
                 failing.side_effect = OSError
                 self.storage.delete_api_response.reset_mock()
-                self.assertEqual(breach_check.check_password_once(self.buffer), "UNKNOWN")
+                self.assertEqual(breach_check.check_password_once(self.buffer), "CHECK_ERROR")
                 path = self.storage.save_api_response.call_args.args[1]
                 self.storage.delete_api_response.assert_called_once_with(path)
                 self.assertFalse(path.parent.exists())
