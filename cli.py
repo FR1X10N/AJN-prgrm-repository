@@ -1,12 +1,14 @@
 #!/usr/bin/python3
+"""Interactive password checks in User Mode and Company Mode."""
 
 import process_security
 from breach_check import check_password_once
-from password import generate_unbreached_password, read_password
+from password import generate_unbreached_password, read_password, wipe_password
 from policy import load_policy, validate_password_policy
 
 
 def parse_arguments():
+    """Read and validate the command-line mode and policy arguments."""
     import argparse
 
     parser = argparse.ArgumentParser(
@@ -38,8 +40,7 @@ def verify_password(password):
     try:
         return check_password_once(password)
     finally:
-        # Overwrite the password buffer, even if the check raises an exception.
-        password[:] = b"\x00" * len(password)
+        wipe_password(password)
 
 
 def report_result(result):
@@ -53,7 +54,7 @@ def report_result(result):
         "CHECK_ERROR": "\nThe password check failed because of a local error.",
     }
 
-    print(messages.get(result, f"Unexpected result: {result}"))
+    print(messages.get(result, "\nThe password check returned an unexpected status."))
 
 
 def display_generated_password(password):
@@ -64,11 +65,12 @@ def display_generated_password(password):
 
     if confirmation in {"y", "yes"}:
         print(f"Generated password: {password}")
-    if confirmation in {"n", "no"}:
-        print(f"The password was discarded and not stored.")
+    elif confirmation in {"n", "no"}:
+        print("The password was discarded and not stored.")
 
 
 def main():
+    """Run interactive checks until the user exits."""
     process_security.refuse_if_elevated()
     process_security.disable_core_dumps()
 
@@ -79,13 +81,13 @@ def main():
         password = read_password("\nEnter the password you want to check or [Ctrl+C] to exit: ")
 
         try:
-            password_text = password.decode("utf-8")
+            complies_with_policy = validate_password_policy(
+                password.decode("utf-8"), policy
+            )
         except UnicodeDecodeError:
-            password[:] = b"\x00" * len(password)
+            wipe_password(password)
             print("\nThe password must be valid UTF-8. Please try again.")
             continue
-
-        complies_with_policy = validate_password_policy(password_text, policy)
 
         # Check for breaches regardless of policy compliance.
         result = verify_password(password)
@@ -122,6 +124,7 @@ def main():
                     print("\nCould not generate a verified password.")
                 else:
                     display_generated_password(generated_password)
+                    del generated_password
 
             elif choice == "ii":
                 print(

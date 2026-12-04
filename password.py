@@ -30,9 +30,8 @@ def hash_and_split_password(password: bytearray) -> tuple[str, str]:
     return digest[:5], digest[5:]
 
 
-def generate_password(policy: dict | None) -> bytearray: 
+def generate_password(policy: dict | None) -> bytearray:
     """Generate a mutable candidate using the policy's length and exclusions."""
-    length = secrets.randbelow(8) + 18
     excluded = set()
     require_special = False
 
@@ -42,15 +41,14 @@ def generate_password(policy: dict | None) -> bytearray:
         ) + policy["min_length"]
         excluded = set(policy["exclude_special"])
         require_special = policy["require_special"]
+    else:
+        length = secrets.randbelow(8) + 18
 
     letters_and_digits = string.ascii_letters + string.digits
     allowed_specials = "".join(
         char for char in string.punctuation if char not in excluded
     )
     allowed = letters_and_digits + allowed_specials
-
-    if not allowed:
-        raise ValueError("The password character set must not be empty.")
 
     if require_special:
         if not allowed_specials:
@@ -84,7 +82,7 @@ def generate_unbreached_password(
     for _ in range(10):
         candidate = generate_password(policy)
         try:
-            result = check(candidate) # We need to distinguish `UNKNOWN` from `NOT_FOUND`: `NOT_FOUND` means the check succeeded and no breach was found, while `UNKNOWN` means the password could not be checked.
+            result = check(candidate)
             if result == "NOT_FOUND":
                 return candidate.decode("ascii")
             if result != "BREACHED":

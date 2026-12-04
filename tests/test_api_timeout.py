@@ -1,5 +1,6 @@
 #!/usr/bin/python3
-import http.client
+"""Check that API timeouts receive a specific user-facing message."""
+
 import io
 import unittest
 from contextlib import redirect_stdout
@@ -25,9 +26,6 @@ class TestTimeoutUserMessage(unittest.TestCase):
         output = io.StringIO()
         with redirect_stdout(output):
             report_result("API_TIMEOUT")
-        
-        print(output.getvalue(), end="")
-
         self.assertEqual(
             output.getvalue().strip(),
             "The API request timed out.",

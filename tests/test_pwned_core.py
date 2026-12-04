@@ -44,7 +44,7 @@ class PasswordTests(unittest.TestCase):
         policy = {"min_length": 12, "max_length": 12,
                   "require_special": False, "exclude_special": ["!"]}
         with patch("password.secrets.choice", side_effect=lambda alphabet: alphabet[-1]) as choice:
-            self.assertEqual(len(password.generate_password(None)), 15)
+            self.assertIn(len(password.generate_password(None)), range(18, 26))
             self.assertIn("!", choice.call_args.args[0])
             self.assertEqual(len(password.generate_password(policy)), 12)
             self.assertNotIn("!", choice.call_args.args[0])
