@@ -45,12 +45,12 @@ def verify_password(password):
 def report_result(result):
     """Print the password check result in the terminal."""
     messages = {
-        "BREACHED": "This password was found in known data breaches.",
-        "NOT_FOUND": "No breach was found for this password.",
-        "NETWORK_ERROR": "Network error: the API host could not be reached.",
-        "API_TIMEOUT": "The API request timed out.",
-        "API_ERROR": "The API returned an error or an invalid response.",
-        "CHECK_ERROR": "The password check failed because of a local error.",
+        "BREACHED": "\nThis password was found in known data breaches.",
+        "NOT_FOUND": "\nGood News! No breach was found for this password.",
+        "NETWORK_ERROR": "\nNetwork error: the API host could not be reached.",
+        "API_TIMEOUT": "\nThe API request timed out.",
+        "API_ERROR": "\nThe API returned an error or an invalid response.",
+        "CHECK_ERROR": "\nThe password check failed because of a local error.",
     }
 
     print(messages.get(result, f"Unexpected result: {result}"))
@@ -59,7 +59,7 @@ def report_result(result):
 def display_generated_password(password):
     """Display a generated password after the user confirms."""
     confirmation = input(
-        "Display the generated password? [y/N] "
+        "\nDisplay the generated password? [y/n] "
     ).strip().lower()
 
     if confirmation in {"y", "yes"}:
@@ -74,13 +74,13 @@ def main():
     policy = load_policy(args)
 
     while True:
-        password = read_password("Enter a password: ")
+        password = read_password("\nEnter the password you want to check or [Ctrl+C] to exit: ")
 
         try:
             password_text = password.decode("utf-8")
         except UnicodeDecodeError:
             password[:] = b"\x00" * len(password)
-            print("The password must be valid UTF-8. Please try again.")
+            print("\nThe password must be valid UTF-8. Please try again.")
             continue
 
         complies_with_policy = validate_password_policy(password_text, policy)
@@ -90,7 +90,8 @@ def main():
         report_result(result)
 
         if not complies_with_policy:
-            print("The password does not comply with the active policy.")
+            print("\nThe password does not comply with the active policy.")
+            print(f"Active policy: {policy}")
 
         should_offer_generation = (
             not complies_with_policy or result == "BREACHED"
@@ -98,22 +99,37 @@ def main():
 
         if should_offer_generation:
             if not complies_with_policy:
-                prompt = "Would you like to generate a new password? [y/N] "
+                prompt = (
+                    "\nGenerate a new password [i] or set one manually [ii]? "
+                )
             else:
                 prompt = (
-                    "Would you like to generate an unbreached password? [y/N] "
+                    "\nGenerate an unbreached password [i] "
+                    "or set one manually [ii]? "
                 )
 
-            confirmation = input(prompt).strip().lower()
+            choice = input(prompt).strip().lower()
 
-            if confirmation in {"y", "yes"}:
+            if choice == "i":
                 generated_password = generate_unbreached_password(
                     policy,
                     check_password_once,
                 )
 
                 if generated_password is None:
-                    print("Could not generate a verified password.")
+                    print("\nCould not generate a verified password.")
                 else:
                     display_generated_password(generated_password)
-        break
+
+            elif choice == "ii":
+                print(
+                    "\nTips: Use a long, unique password. For example, remember the "
+                    "sentence 'Bright owls guard 7 ancient keys while silver foxes "
+                    "wander through moonlit forests and watch distant stars above "
+                    "villages at night.' Taking the first letter of each word and "
+                    "keeping the number gives 'Bog7akwsfwtmfawdsavn' (20 characters). "
+                    "This is only an example—do not use it as your actual password. "
+                    "Avoid common phrases, personal details, and passwords used for "
+                    "other accounts. Enable multi-factor authentication (MFA) wherever "
+                    "it is available.\n"
+                )
