@@ -60,8 +60,8 @@ Exit at any time with **Ctrl+C**.
 
 ### User Mode
 
-The default mode for private users. Generated passwords are 15 characters
-long and use letters, digits and special characters.
+The default mode for private users. Generated passwords are 18 to 25
+characters long (random length) and use letters, digits and special characters.
 
 ### Company Mode
 
@@ -94,15 +94,27 @@ $ python . --company-mode --policy policy.json
 | Check passwords against known data breaches (Have I Been Pwned)      |
 +----------------------------------------------------------------------+
 ...
-Enter a password:
+Enter the password you want to check or [Ctrl+C] to exit:
+
 This password was found in known data breaches.
+
 The password does not comply with the active policy.
-Would you like to generate a new password? [y/N] y
-Display the generated password? [y/N] y
+Active policy: {'min_length': 12, 'max_length': 64, 'require_special': True, 'exclude_special': ["'", '"', '\\']}
+
+Generate a new password [i] or set one manually [ii]? i
+
+A new, randomly generated password is ready. It wasn't found in any known data breaches. Would you like to display it? [y/n] y
 Generated password: Gi{n+rbO2Wd7po4/7m~QdBpT:L>wlIE?+Wbrl~y
+
+Enter the password you want to check or [Ctrl+C] to exit:
 ```
 
-The password input is hidden on purpose, so it does not appear on screen.
+- The password input is hidden on purpose, so it does not appear on screen.
+- `[i]` generates a password that is checked against the API before it is offered.
+- `[ii]` shows tips for creating a strong password yourself (long, unique, MFA).
+- If you choose not to display a generated password, it is discarded and never stored.
+- After each check the program asks for the next password. Exit with **Ctrl+C**.
+  (There is no `quit` command, so that "quit" itself can still be checked as a password.)
 
 ## Results and error messages
 
