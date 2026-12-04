@@ -59,7 +59,7 @@ def report_result(result):
 def display_generated_password(password):
     """Display a generated password after the user confirms."""
     confirmation = input(
-        "\nDisplay the generated password? [y/n] "
+        "\nA new, randomly generated password is ready. It wasn’t found in any known data breaches. Would you like to display it? [y/n] "
     ).strip().lower()
 
     if confirmation in {"y", "yes"}:
