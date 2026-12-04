@@ -13,6 +13,7 @@ from api_client import (
 
 
 def check_password_once(password: bytearray) -> str:
+    """Return a breach or error status and clean up the temporary range file."""
     try:
         from storage import (
             check_suffix_in_response,

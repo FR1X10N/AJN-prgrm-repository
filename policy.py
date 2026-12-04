@@ -16,9 +16,12 @@ def load_policy(args):
     try:
         with policy_path.open("r", encoding="utf-8") as file:
             policy = json.load(file)
-    except (OSError, ValueError) as exc:
-        # ValueError covers JSONDecodeError and UnicodeDecodeError.
-        raise SystemExit(f"Invalid policy file: {exc}")
+    except OSError:
+        raise SystemExit("Invalid policy file: could not read the file.") from None
+    except UnicodeError:
+        raise SystemExit("Invalid policy file: expected UTF-8 text.") from None
+    except ValueError:
+        raise SystemExit("Invalid policy file: could not parse JSON.") from None
 
     required_keys = {
         "min_length",
