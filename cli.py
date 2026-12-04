@@ -64,6 +64,8 @@ def display_generated_password(password):
 
     if confirmation in {"y", "yes"}:
         print(f"Generated password: {password}")
+    if confirmation in {"n", "no"}:
+        print(f"The password was discarded and not stored.")
 
 
 def main():
