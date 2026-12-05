@@ -32,7 +32,7 @@ def hash_and_split_password(password: bytearray) -> tuple[str, str]:
 
 def generate_password(policy: dict | None) -> bytearray: 
     """Generate a mutable candidate using the policy's length and exclusions."""
-    length = 15
+    length = secrets.randbelow(8) + 18
     excluded = set()
     require_special = False
 
