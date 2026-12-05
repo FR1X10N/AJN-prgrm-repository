@@ -157,9 +157,12 @@ python -m unittest discover tests
 - **Python strings in memory:** `getpass` returns an immutable string that
   cannot be overwritten. The program wipes its own buffer, but copies made
   by Python itself may remain in memory until the program ends.
-- **Displayed passwords:** a generated password shown in the terminal can
-  remain in the scrollback or a screen recording. Save it in a password
-  manager and clear the terminal.
+- **Displayed passwords:** a generated password is shown only once and only
+  if you confirm. It can still remain in the terminal scrollback or be
+  captured by screen sharing, terminal recording or monitoring software.
+  Use a trusted local session without screen sharing or recording, save the
+  password directly in a password manager, and close the terminal afterwards
+  (clearing the screen does not reliably remove the scrollback).
 - **"Not found" is not "secure":** the database only contains passwords
   that have appeared in breaches. A short or guessable password can still
   be unsafe. Use long passwords and multi-factor authentication (MFA).
