@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Temporary storage of the API response as a JSON file.
 
-Owner: alicanli09
+Owner: Ali Canli
 
 The HIBP range API answers with plain text, one line per hash suffix:
 

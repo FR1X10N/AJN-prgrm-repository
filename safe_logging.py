@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Central logging that never records passwords, hashes, or API contents.
 
-Owner: alicanli09
+Owner: Ali Canli
 
 Only short, fixed status messages should be passed in, for example
 "API request started" or "Temporary file deleted". As an extra safety net,

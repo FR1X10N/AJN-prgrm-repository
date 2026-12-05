@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Process-level protections that run once at program start.
 
-Owner: alicanli09
+Owner: Ali Canli
 """
 
 import os
